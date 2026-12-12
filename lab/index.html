@@ -27,6 +27,7 @@
         <select id="preset" aria-label="Starting drawings">
           <option value="eclipse" data-zh="日月">Eclipse</option>
           <option value="gate" data-zh="拱门">Archway</option>
+          <option value="monogram" data-zh="字母 Y / H">Y / H</option>
           <option value="blank" data-zh="清空画布">Blank</option>
           <option value="custom" data-zh="自定义" disabled>Custom</option>
         </select>
@@ -61,17 +62,36 @@
     </section>
   </div>
   <div class="actions">
-    <button class="cut" id="cut" data-zh="试试擦掉侧面一整行">Try removing one row</button>
+    <button class="cut" id="cut" data-zh="用这幅画出题">Make a puzzle</button>
     <button id="share" data-zh="复制作品链接">Copy link</button>
+    <button id="animate" disabled data-zh="做动图">Make GIF</button>
     <button id="download" disabled data-zh="下载 GLB ↓">Download GLB ↓</button>
   </div>
+  <p id="noPuzzle" role="status" hidden data-zh="这幅画找不到适合挖空的行。试试让相邻几层重叠更多。">No single-pixel repair found. Try overlapping more of the neighbouring layers.</p>
+  <section id="challenge" hidden>
+    <div>
+      <strong id="challengeLabel"></strong>
+      <span id="challengeText"></span>
+    </div>
+    <button id="retry" data-zh="重试">Retry</button>
+    <button id="hintButton" aria-pressed="false"></button>
+    <button id="invite" data-zh="复制题目链接">Copy puzzle</button>
+  </section>
+  <section id="clip" hidden>
+    <img id="movie" width="160" height="200" alt="" hidden>
+    <div>
+      <strong id="progress" role="status"></strong>
+      <a id="saveMovie" download="shape-lab.gif" data-zh="保存动图 ↓" hidden>Save GIF ↓</a>
+    </div>
+    <button id="closeMovie" data-zh="关闭">Close</button>
+  </section>
   <input id="link" aria-label="Link to this drawing" readonly hidden>
   <div class="note">
     <h2 data-zh="明明只改了侧面，正面怎么也断了？">Why does cutting one shadow break the other?</h2>
     <div>
       <p data-zh="想象把雕塑水平切成一层层薄片。正面决定每层的宽度，侧面决定深度。如果一个方向上这行全空，这层就没有材料，另一个方向上的笔画也投不出来。">Imagine slicing the sculpture horizontally. The front view sets each slice’s width and the side sets its depth. An empty row in either view leaves no material at that height. The other shadow loses that row too.</p>
       <p data-zh="红格是投不出来的笔画。在空白的对应行补上笔画，再让相邻层接上，试试看能不能把雕塑连成一体。">Red pixels mark missing strokes. Draw on the matching empty row, then overlap the layers until the pieces touch face to face.</p>
-      <p data-zh="下载的模型由方块组成，未做可打印性检查。绘图只在设备上处理，分享链接包含两张图。">The block model is for viewing. Printability is untested. Drawings stay in your browser. A shared link contains both grids.</p>
+      <p data-zh="选「用这幅画出题」，程序会找出能用一格补好的缺口。复制题目链接就能请朋友来试。模型和 GIF 都在浏览器生成，作品链接包含两张图。未验证模型能否打印。">Choose Make a puzzle to find a row that can be repaired with one pixel. Send the puzzle link to a friend. GIFs and models are built locally. Shared links contain both drawings. Printability is untested.</p>
       <a href="https://github.com/yhq777/proof-of-merge/tree/main/shape-lab" data-zh="用自己的 PNG 生成圆角模型 ↗">Make a rounded mesh from your own PNGs ↗</a>
     </div>
   </div>

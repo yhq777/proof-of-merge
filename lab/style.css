@@ -92,3 +92,26 @@ h2{font-size:clamp(36px,3.6vw,49px);line-height:1.06;letter-spacing:-.04em;max-w
   .message{padding-top:10px;min-height:32px}
   .actions{padding:13px 0 21px}
 }
+#challenge,#clip{display:flex;align-items:center;gap:12px;background:#f1f3fa;padding:18px 21px;margin-bottom:22px;border-radius:6px}
+#challenge div,#clip div{margin-right:auto;min-width:0}
+#challenge strong,#clip strong{display:block;font-weight:500;margin-bottom:3px}
+#challenge span{font-size:14px;color:#474855;overflow-wrap:anywhere}
+#challenge button{font-size:13px;border-color:#a6acc4}
+#clip{background:#f0efe8}
+#clip a{color:var(--blue);font-size:15px;margin-top:7px;display:inline-block;border-bottom:1px solid}
+#movie{display:block;width:min(165px,35%);height:auto}
+#noPuzzle{color:#984022;font-size:14px;margin-bottom:15px}
+#challenge[hidden],#clip[hidden],#clip [hidden]{display:none}
+@media(max-width:730px){
+  .actions{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .actions button:not(.cut){padding:9px 5px;min-width:0;font-size:12px}
+  #challenge,#clip{flex-wrap:wrap;padding:13px;gap:7px}
+  #challenge div{width:100%}
+  #challenge button{flex:auto;padding:7px 6px;font-size:12px}
+  #clip div{font-size:14px;flex:1}
+  #clip button{padding:6px 9px}
+}
+@media(max-width:380px){
+  .actions button:not(.cut){font-size:11px;letter-spacing:-.015em}
+  #clip button{font-size:11px}
+}

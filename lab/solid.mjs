@@ -9,7 +9,7 @@ const faces = [
 ];
 const corners = [1, 2, 3, 1, 3, 4];
 
-export function build(front, side, n) {
+function volume(front, side, n) {
   if (!Number.isInteger(n) || n < 1 || n > 32) throw new RangeError('Grid size must be 1–32.');
   for (const mask of [front, side]) {
     if (!(mask instanceof Uint8Array) || mask.length !== n*n || mask.some(x => x > 1)) {
@@ -65,6 +65,18 @@ export function build(front, side, n) {
     }
   }
 
+  return {cells, queue, quads, stride, steps, plane, components, voxels, missingRows, lost};
+}
+
+// Puzzle solving only needs the flood fill. Avoid allocating a mesh for each attempt.
+export function inspect(front, side, n) {
+  const {components, voxels, missingRows, lost} = volume(front, side, n);
+  return {components, voxels, missingRows, lost};
+}
+
+export function build(front, side, n) {
+  const {cells, queue, quads, stride, steps, plane, components, voxels, missingRows, lost} =
+    volume(front, side, n);
   const positions = new Float32Array(quads * 18);
   const normals = new Float32Array(positions.length);
   const grid = Float32Array.from({length: n + 1}, (_, i) => 2 * i / n - 1);

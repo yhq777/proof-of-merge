@@ -91,9 +91,9 @@ export function preview(canvas) {
     });
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,N,2*N,0,gl.RED,gl.UNSIGNED_BYTE,texture);
   }
-  function draw(yaw,pitch) {
+  function draw(yaw,pitch,exportWidth,exportHeight) {
     const ratio=Math.min(devicePixelRatio,2);
-    const w=Math.round(canvas.clientWidth*ratio), h=Math.round(canvas.clientHeight*ratio);
+    const w=exportWidth??Math.round(canvas.clientWidth*ratio), h=exportHeight??Math.round(canvas.clientHeight*ratio);
     if(!w || !h) return;
     if(w!==canvas.width || h!==canvas.height) {canvas.width=w; canvas.height=h}
     gl.viewport(0,0,w,h);
@@ -107,5 +107,7 @@ export function preview(canvas) {
     gl.uniform2f(scale,size/w,size/h);
     gl.drawArrays(gl.TRIANGLES,0,count);
   }
-  return {draw, update};
+  return {draw,update,lost:()=>gl.isContextLost(),dispose(){
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }};
 }

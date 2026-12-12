@@ -1,3 +1,4 @@
+import {makePuzzle, solve, solved} from './puzzle.mjs';
 import {build, glb} from './solid.mjs';
 import {preview} from './view.mjs';
 import {N, preset, encode, decode} from './drawings.mjs';
@@ -13,9 +14,15 @@ let chinese = language ? language === 'zh' : navigator.language.startsWith('zh')
 const text = (en,zh) => chinese ? zh : en;
 const historyStack = [];
 let shared = decode(location.hash.slice(1));
-const puzzle = new URLSearchParams(location.search).get('puzzle')==='1' && !shared;
-let pair = shared?.map(mask=>mask.slice()) || preset('eclipse'), base = shared ? 'custom' : 'eclipse';
-let challenge, model, renderer, yaw = 42, pitch = 22, frame, timer;
+const params = new URLSearchParams(location.search);
+const design = ['gate','monogram'].includes(params.get('design')) ? params.get('design') : 'eclipse';
+const clonePair = value => value.map(mask=>mask.slice());
+let pair = shared ? clonePair(shared) : preset(design), base = shared ? 'custom' : design;
+let challenge = params.get('puzzle')==='1' ? (shared ? solve(pair) : makePuzzle(pair)) : null;
+if (challenge) pair=clonePair(challenge.grids);
+let hints=false, model, renderer, yaw = 42, pitch = 22, frame, timer;
+let movieUrl=null, recording=null;
+const offline = location.protocol==='file:' || document.body.hasAttribute('data-offline');
 try {renderer = preview(mesh)} catch (e) {console.error(e)}
 
 function view() {
@@ -28,13 +35,25 @@ function view() {
 }
 
 function report() {
-  description.textContent = puzzle && base==='eclipse'
-    ? text('Can one pixel on the right reconnect the moon?', '只在右图补一格，能把断开的月牙接起来吗？')
+  description.textContent = challenge
+    ? text('Can one pixel on the right reconnect the sculpture?', '只在右图补一格，能让雕塑连起来吗？')
     : text(...standardHeading);
   const {components, voxels, missingRows, lost} = model;
   const valid = components === 1 && !lost;
   $('download').disabled = !valid;
   $('cut').disabled = !valid;
+  $('animate').disabled = !valid || !renderer || !!recording;
+  $('challenge').hidden = !challenge;
+  const won = solved(pair,challenge);
+  if (challenge) {
+    const {row, columns} = challenge;
+    $('challengeLabel').textContent = text('One pixel · Row '+(row+1),'补一格 · 第 '+(row+1)+' 行');
+    $('challengeText').textContent = hints
+      ? text('Working columns ', '能连通的列为 ')+columns.map(x=>x+1).join(text(', ','、'))
+      : text('One move must join all the pieces.','在右图只补一格，让所有部分接起来。');
+    $('hintButton').textContent = hints ? text('Hide','隐藏') : text('Show answers','看解法');
+    $('hintButton').setAttribute('aria-pressed',String(hints));
+  }
   $('undo').disabled = !historyStack.length;
   $('metric').textContent = text(voxels+' blocks · '+components+(components===1?' piece':' pieces'),
     voxels+' 个方块 · '+components+' 个连通部分');
@@ -53,11 +72,11 @@ function report() {
   } else {
     message = text('Both shadows match. One connected piece.','两面投影吻合，模型连成一体。');
   }
-  if (challenge && valid && base==='eclipse' &&
-      pair[0].every((v,i)=>v===challenge[0][i]) &&
-      pair[1].every((v,i)=>v===challenge[1][i] || Math.floor(i/N)===12) &&
-      pair[1].slice(12*N,13*N).reduce((a,b)=>a+b,0)===1) {
-    message=text('Solved! One pixel brought back seven and joined both halves.','成功！一格补回了七格，月牙也连上了。');
+  if (won) {
+    const n=challenge.lost;
+    message=text('Solved! One pixel restored '+n+(n===1?' pixel.':' pixels.'),'成功！一格补回了 '+n+' 格，模型也连上了。');
+  } else if (challenge && valid) {
+    message=text('Connected. Retry to solve with just one pixel on the right.','已连通。点重试，只在右图补一格试试。');
   }
   $('result').textContent = message;
   $('placeholder').hidden = !!renderer && !!voxels;
@@ -92,6 +111,10 @@ function paint() {
       ctx.fillStyle = lost.has(row+1) ? (value ? '#d63623' : '#ffd9d1') :
         (value ? '#2147d3' : '#fffefa');
       ctx.fillRect(x*cell+1,row*cell+1,cell-2,cell-2);
+      if (hints && k===1 && row===challenge?.row && challenge.columns.includes(x)) {
+        ctx.fillStyle='#047364';
+        ctx.fillRect(x*cell+6,row*cell+6,cell-12,cell-12);
+      }
     });
     const [x,y]=cursors[k];
     if (el.matches(':focus-visible')) {
@@ -106,12 +129,15 @@ function paint() {
 }
 
 function rebuild() {
+  closeClip();
+  $('noPuzzle').hidden=true;
+  $('invite').textContent=text('Copy puzzle','复制题目链接');
   model = build(...pair,N);
   renderer?.update(model,pair);
   $('link').hidden=true;
   clearTimeout(timer);
   $('share').textContent=text('Copy link','复制作品链接');
-  if (location.hash && encode(pair)!==location.hash.slice(1)) {
+  if (!offline && location.hash && encode(pair)!==location.hash.slice(1)) {
     history.replaceState(null,'',location.pathname+location.search);
   }
   report(); paint(); view();
@@ -119,13 +145,14 @@ function rebuild() {
 
 function save() {
   if (historyStack.length===40) historyStack.shift();
-  historyStack.push({pair:pair.map(mask=>mask.slice()),base,selected:$('preset').value});
+  historyStack.push({pair:pair.map(mask=>mask.slice()),base,challenge,selected:$('preset').value});
 }
 function undo() {
   const last = historyStack.pop();
   if (!last) return;
   pair = last.pair;
   base = last.base;
+  challenge=last.challenge; hints=false;
   $('preset').value = last.selected;
   rebuild();
 }
@@ -230,61 +257,83 @@ window.addEventListener('hashchange', () => {
   if (!next) return;
   shared=next;
   base='custom';
-  pair=shared.map(mask=>mask.slice());
+  pair=clonePair(shared);
+  challenge=new URLSearchParams(location.search).get('puzzle')==='1'?solve(pair):null;
+  hints=false;
   historyStack.length=0;
   $('preset').value=base;
   rebuild();
 });
-$('preset').value=base;
+$('preset').value=challenge?'custom':base;
 $('preset').onchange = e => {
   const name = e.target.value;
-  // The change event fires after selection, so recover the previous label.
   const current=base==='custom'?shared:preset(base);
   save();
   historyStack.at(-1).selected=encode(current)===encode(pair)?base:'custom';
+  challenge=null; hints=false;
   base=name;
   pair=preset(name);
   rebuild();
 };
-$('again').onclick = () => {
+function resetPuzzle() {
   save();
-  const initial = base==='custom' ? shared : base==='eclipse' ? challenge : null;
-  pair=initial ? initial.map(mask=>mask.slice()) : preset(base);
-  $('preset').value=initial ? 'custom' : base;
+  pair=clonePair(challenge.grids);
+  hints=false;
+  change();
+}
+$('again').onclick = () => {
+  if(challenge) return resetPuzzle();
+  save();
+  pair=base==='custom'?clonePair(shared):preset(base);
+  $('preset').value=base;
   rebuild();
 };
 $('undo').onclick=undo;
+$('retry').onclick=resetPuzzle;
+$('hintButton').onclick=()=>{hints=!hints; report(); paint()};
 $('cut').onclick=() => {
+  const next=makePuzzle(pair);
+  if (!next) { $('noPuzzle').hidden=false; return }
   save();
-  const rows=Array.from({length:N},(_,i)=>i)
-    .filter(i=>pair[1].subarray(i*N,(i+1)*N).includes(1));
-  const r=rows[Math.floor(rows.length/2)];
-  pair[1].fill(0,r*N,(r+1)*N);
+  challenge=next;
+  hints=false;
+  pair=clonePair(next.grids);
   change();
 };
 $('lang').onclick=() => {
   chinese=!chinese;
-  const url=new URL(location.href);
-  url.searchParams.set('lang',text('en','zh'));
-  history.replaceState(null,'',url);
+  if (!offline) {
+    const url=new URL(location.href);
+    url.searchParams.set('lang',text('en','zh'));
+    history.replaceState(null,'',url);
+  }
   translate();
 };
-$('share').onclick=async () => {
-  const url=new URL(location.href);
-  url.searchParams.delete('puzzle');
-  url.hash=encode(pair);
-  history.replaceState(null,'',url);
+async function copyLink(puzzle) {
+  const button=puzzle?$('invite'):$('share');
+  const url=new URL(offline?'https://yhq777.github.io/proof-of-merge/lab/':location.href);
+  url.search='';
+  url.searchParams.set('lang',text('en','zh'));
+  if (puzzle) url.searchParams.set('puzzle','1');
+  url.hash=encode(puzzle?challenge.grids:pair);
+  if (!offline && !puzzle) history.replaceState(null,'',url);
+  $('link').hidden=true;
   try {
     await navigator.clipboard.writeText(url.href);
-    $('share').textContent=text('Copied','已复制');
+    button.textContent=text('Copied','已复制');
     clearTimeout(timer);
-    timer=setTimeout(()=>$('share').textContent=text('Copy link','复制作品链接'),2000);
+    timer=setTimeout(()=>{
+      $('share').textContent=text('Copy link','复制作品链接');
+      $('invite').textContent=text('Copy puzzle','复制题目链接');
+    },2000);
   } catch {
     $('link').hidden=false;
     $('link').value=url.href;
     $('link').select();
   }
-};
+}
+$('share').onclick=()=>copyLink(false);
+$('invite').onclick=()=>copyLink(true);
 $('download').onclick=() => {
   const url=URL.createObjectURL(new Blob([glb(model)],{type:'model/gltf-binary'}));
   const a=document.createElement('a');
@@ -293,12 +342,47 @@ $('download').onclick=() => {
   a.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 };
+function closeClip() {
+  recording?.abort();
+  recording=null;
+  if(movieUrl) URL.revokeObjectURL(movieUrl);
+  movieUrl=null;
+  $('movie').removeAttribute('src');
+  $('movie').hidden=true;
+  $('saveMovie').hidden=true;
+  $('saveMovie').removeAttribute('href');
+  $('clip').hidden=true;
+}
+$('closeMovie').onclick=()=>{closeClip(); report()};
+$('animate').onclick=async () => {
+  closeClip();
+  const task=recording=new AbortController();
+  const current=model, masks=clonePair(pair);
+  $('clip').hidden=false;
+  $('progress').textContent=text('Preparing…','准备中…');
+  $('animate').disabled=true;
+  $('clip').scrollIntoView({block:'nearest'});
+  try {
+    const {clip}=await import('./turntable.mjs');
+    if (task.signal.aborted) return;
+    const result=await clip(current,masks,task.signal,frame=>{
+      $('progress').textContent=text('Rendering ','渲染中 ')+frame+' / 48';
+    });
+    if (task.signal.aborted || !result) return;
+    movieUrl=URL.createObjectURL(result);
+    $('movie').src=movieUrl;
+    $('movie').alt=text('Rotating model of these two drawings','两张画对应的旋转模型');
+    $('saveMovie').href=movieUrl;
+    $('movie').hidden=$('saveMovie').hidden=false;
+    $('progress').textContent='480 × 600 · GIF · '+Math.ceil(result.size/1024)+' KiB';
+    $('clip').scrollIntoView({block:'nearest'});
+  } catch {
+    if (!task.signal.aborted) $('progress').textContent=text('GIF unavailable. Try a browser with WebGL 2.','无法生成动图，请使用支持 WebGL 2 的浏览器。');
+  } finally {
+    if(recording===task) {recording=null;report()}
+  }
+};
 translate();
 grids.forEach(drawGrid);
 rebuild();
 new ResizeObserver(view).observe(mesh);
-// The puzzle is exactly the same operation as cutting the example by hand.
-if (puzzle) {
-  $('cut').click();
-  challenge=pair.map(mask=>mask.slice());
-}

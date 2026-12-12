@@ -10,7 +10,11 @@ A Git branch when you look straight at it. A check mark when you walk around the
 
 [Open the broken sculpture](https://yhq777.github.io/proof-of-merge/lab/?puzzle=1). One missing row in the sun erased seven pixels of the moon. Put one pixel back in the right grid so that both shadows match and the sculpture holds together.
 
-The [browser editor](https://yhq777.github.io/proof-of-merge/lab/) lets you draw both views, rotate the result, copy a link to your drawings and export a block model as a GLB. It runs locally with no install. [How it works](lab/)
+Draw a pair of shadows in [Shape Lab](https://yhq777.github.io/proof-of-merge/lab/). Create your own one-pixel puzzle, export a GLB or render an animated GIF. The editor runs entirely in your browser.
+
+[<img src="lab/examples/eclipse.gif" alt="A crescent moon turns into a sun" width="37%">](https://yhq777.github.io/proof-of-merge/lab/?design=eclipse) [<img src="lab/examples/monogram.gif" alt="A Y turns into an H" width="37%">](https://yhq777.github.io/proof-of-merge/lab/?design=monogram)
+
+[How the puzzles work](lab/) · [Download the single-file editor](https://github.com/yhq777/proof-of-merge/releases/download/v0.2.0/shape-lab.html) · [中文体验](https://yhq777.github.io/proof-of-merge/lab/?lang=zh)
 
 ## Rotate it and cut a slice
 

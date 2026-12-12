@@ -27,6 +27,12 @@ export function preset(name) {
   const mask = fn => Uint8Array.from({length: pixels}, (_, i) =>
     +fn(i % N - 11.5, Math.floor(i / N) - 11.5));
   if (name === 'blank') return [new Uint8Array(pixels), new Uint8Array(pixels)];
+  if (name === 'monogram') return [
+    mask((x,y) => Math.abs(y) < 10 && (y <= 1
+      ? Math.abs(Math.abs(x)-Math.max(0,-y*.8)) < 2.35
+      : Math.abs(x) < 2)),
+    mask((x,y) => Math.abs(y) < 10 && Math.abs(x) < 9 && (Math.abs(x) >= 5 || Math.abs(y) < 2)),
+  ];
   if (name === 'gate') return [
     mask((x,y) => Math.abs(y) < 10 && Math.abs(x) < 9 &&
         (y > 0 || Math.hypot(x, y) < 9.75) && (y > 0 ? Math.abs(x) > 4 : Math.hypot(x,y) >= 4)),
