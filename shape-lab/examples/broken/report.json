@@ -1,0 +1,36 @@
+{
+  "mesh": {
+    "vertices": 43460,
+    "triangles": 86912,
+    "components": 2,
+    "closed_edges": true,
+    "handles": 0
+  },
+  "warnings": [],
+  "errors": [
+    "2 separate surfaces. Connect the strokes.",
+    "Rows only in front (1-based, top down) [58, 59, 60, 61, 62, 63]"
+  ],
+  "front": {
+    "unmatched_rows": [
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+    ],
+    "input_holes": 0,
+    "iou": 0.9464285714285714,
+    "missing_pixels": 180,
+    "extra_pixels": 0
+  },
+  "side": {
+    "unmatched_rows": [],
+    "input_holes": 0,
+    "iou": 1.0,
+    "missing_pixels": 0,
+    "extra_pixels": 0
+  },
+  "exported": false
+}

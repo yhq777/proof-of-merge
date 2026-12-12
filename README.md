@@ -4,7 +4,7 @@ A Git branch when you look straight at it. A check mark when you walk around the
 
 [![The same blue sculpture at 0, 45 and 90 degrees](out/cover.jpg)](out/proof-of-merge.mp4)
 
-[Watch the 8-second loop](out/proof-of-merge.mp4) · [Download the static GLB](out/proof-of-merge.glb) · [See measurements](out/measurements.json)
+[Rotate it in your browser](https://yhq777.github.io/proof-of-merge/) · [Watch the 8-second loop](https://yhq777.github.io/proof-of-merge/out/proof-of-merge.mp4) · [Download the static GLB](out/proof-of-merge.glb) · [See measurements](out/measurements.json)
 
 ## Rotate it and cut a slice
 
@@ -26,7 +26,15 @@ Use an orthographic camera with Y up. Look along −Z for the branch and +X for 
 
 The renderer compares the actual mesh masks against both target drawings at 1100 × 1100 pixels. The overlap score is the number of pixels in both masks divided by the number in either. The supplied model scores **99.70%** for the branch and **99.96%** for the check. It has 60,300 vertices, 120,608 triangles, one connected component and three handles. Each edge belongs to two oppositely wound faces. Physical printability has not been tested.
 
-## Make your own
+## Turn two PNGs into your own sculpture
+
+[Shape Lab](shape-lab/) takes two black-on-white drawings, builds their intersection, measures both projections and exports a GLB. If the shape splits apart, it shows exactly which rows or regions to revisit.
+
+[![Eclipse, a crescent moon and a ringed sun in one copper mesh](shape-lab/examples/eclipse/proof.png)](https://yhq777.github.io/proof-of-merge/?model=eclipse)
+
+[Rotate Eclipse](https://yhq777.github.io/proof-of-merge/?model=eclipse) · [Try your own drawings](shape-lab/) · [See why six missing rows break the model](shape-lab/examples/broken/proof.png)
+
+## Rebuild Proof of Merge
 
 The reference build uses Python 3.12 on macOS, a C++17 compiler, and OpenCV with H.264 encoding and FFmpeg decoding. No Blender, GPU renderer or remote inference is required. The print uses the system fonts Baskerville, Helvetica Neue and Menlo, with DejaVu fallbacks.
 

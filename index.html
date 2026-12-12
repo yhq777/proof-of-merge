@@ -43,7 +43,7 @@ aside p{font-size:15px;color:var(--soft);margin:14px 0 19px}
 #slice{width:min(100%,235px);height:auto;align-self:center;display:block;margin:0 0 10px}
 input[type=range]{margin:10px 0 16px;width:100%;accent-color:var(--orange);cursor:pointer}
 #cut{align-self:flex-start}
-#cut[aria-pressed=true]{background:var(--orange);border-color:var(--orange);color:#17130d}
+#cut[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 #level{color:var(--soft)}
 footer{padding:17px 0 28px;flex-wrap:wrap;color:var(--soft);font-size:11px}
 footer a{color:var(--ink)}
@@ -51,10 +51,10 @@ footer a{color:var(--ink)}
 #loading[hidden]{display:none}
 @media(min-width:901px) and (max-height:780px){nav{padding:15px 0 8px}.headline{padding:2px 0 17px}.headline h1{font-size:4.6rem}#slice{width:197px}aside p{margin:9px 0 10px}footer{padding:10px 0}}
 @media(max-width:900px){.headline p,.controls small{display:none}.viewport{min-height:370px}.layout{grid-template-columns:1fr 270px}.controls{gap:7px}button{padding:9px 12px}}
-@media(max-width:720px){.layout{display:block}.headline{padding:12px 0 19px}.viewport{height:93vw;min-height:320px;max-height:460px}.controls{padding-right:0;justify-content:space-between}.controls button{flex:1;font-size:13px}aside{border-left:0;border-top:1px solid var(--line);padding-left:0}.headline h1{font-size:clamp(2.6rem,11.2vw,5rem)}#degrees{right:0;font-size:15px}nav{font-size:10px;gap:12px;letter-spacing:.015em}footer{line-height:1.7}#slice{width:210px}#state{font-size:10px}}
+@media(max-width:720px){.layout{display:block}.headline{padding:12px 0 19px}.viewport{height:93vw;min-height:320px;max-height:460px}.controls{padding-right:0;justify-content:space-between}.controls button{flex:1;font-size:13px}aside{border-left:0;border-top:1px solid var(--line);padding-left:0}.headline h1{font-size:clamp(2.6rem,11.2vw,5rem)}#degrees{right:0;font-size:15px}nav{font-size:10px;gap:9px;letter-spacing:.015em}footer{line-height:1.7}#slice{width:210px}#state{font-size:10px}}
 </style>
 <main>
-<nav><span>YHQ777 &nbsp; / &nbsp; Study 01</span><a id="film" href="out/proof-of-merge.mp4">8s loop ↗</a><a href="https://github.com/yhq777/proof-of-merge">Source ↗</a></nav>
+<nav><span>YHQ777 &nbsp; / &nbsp; Study 01</span><a id="switch" href="?model=eclipse">Eclipse ↗</a><a id="film" href="out/proof-of-merge.mp4">8s loop ↗</a><a href="https://github.com/yhq777/proof-of-merge">Source ↗</a></nav>
 <header class="headline"><h1>Proof <i>of</i> Merge</h1><p>One mesh. Two silhouettes.</p></header>
 <section class="layout">
 <div class="stage">
@@ -83,11 +83,33 @@ footer a{color:var(--ink)}
 'use strict';
 const $ = id => document.getElementById(id);
 const embedded = ''; // Optional model bytes in the downloadable edition.
+const eclipse = !embedded && new URLSearchParams(location.search).get('model') === 'eclipse';
 const mesh = $('mesh'), slice = $('slice'), height = $('height'), cut = $('cut');
 const camera = [...document.querySelectorAll('[data-angle]')];
+if(eclipse){
+  document.title='Eclipse · Shape Lab';
+  document.querySelector('h1').textContent='Eclipse';
+  document.querySelector('nav span').textContent='YHQ777  /  Study 02';
+  $('switch').href='?model=merge';
+  $('switch').textContent='Proof of Merge ↗';
+  $('model').href='shape-lab/examples/eclipse/shape.glb';
+  $('model').download='eclipse.glb';
+  $('film').href='https://github.com/yhq777/proof-of-merge/tree/main/shape-lab';
+  $('film').textContent='Make yours ↗';
+  document.querySelector('nav a:last-child').hidden=true;
+  document.querySelector('footer span').textContent='41,492 vertices  /  82,984 triangles';
+  document.querySelector('aside p').textContent='The crescent sets the width. The ringed sun sets the depth. Move the plane through the center to see the tunnel in the copper surface.';
+  document.querySelector('[data-angle="0"]').textContent='Moon 0°';
+  document.querySelector('[data-angle="90"]').textContent='Sun 90°';
+  mesh.setAttribute('aria-label','Turn the copper sculpture with the arrow keys or drag to rotate.');
+  document.documentElement.style.setProperty('--orange','#2049de');
+  height.value=0;
+}else if(embedded){
+  $('switch').href='https://yhq777.github.io/proof-of-merge/?model=eclipse';
+}
 const gl = mesh.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
 const rad = Math.PI/180;
-let yaw=45, pitch=15, plane=.78, visible=false, tick=0, start=null, program, positions, indices;
+let yaw=45, pitch=15, plane=+height.value/100, visible=false, tick=0, start=null, program, positions, indices;
 function shader(type,code){
   const s=gl.createShader(type);
   gl.shaderSource(s,'#version 300 es\n'+code);gl.compileShader(s);
@@ -122,7 +144,7 @@ function setup(buffer){
   gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
     precision highp float;
     in vec3 norm; in float occlusion; in float level;
-    uniform float cutY; out vec4 outColor;
+    uniform float cutY; uniform bool copper; out vec4 outColor;
     float lobe(vec3 n,vec3 v){return max(0.,dot(n,normalize(v)));}
     void main(){
       vec3 n=normalize(norm);
@@ -131,13 +153,22 @@ function setup(buffer){
       float shine=.48*pow(lobe(n,vec3(-.35,.55,.92)),32.)+.25*pow(lobe(n,vec3(.78,.22,.53)),32.)+.5*pow(lobe(n,vec3(-.84,.5,.13)),16.);
       vec3 rgb=vec3(.006,.043,1.13)*key+vec3(.91,.98,1.)*shine+vec3(.28,.68,1.)*rim+vec3(.008,.003,.005);
       rgb*=.13+.87*occlusion;rgb.g+=.078*key*key*occlusion;
+      vec3 highlight=vec3(1.,.34,.04);
+      if(copper){
+        rgb=vec3(.98,.22,.038)*key+vec3(1.,.82,.62)*shine+vec3(.95,.43,.22)*rim+vec3(.019,.003,.001);
+        highlight=vec3(.12,.33,1.);
+      }
       float line=1.-smoothstep(.009,.014+fwidth(level),abs(level-cutY));
-      outColor=vec4(mix(sqrt(max(rgb,vec3(0.))),vec3(1.,.34,.04),line),1.);
+      outColor=vec4(mix(sqrt(max(rgb,vec3(0.))),highlight,line),1.);
     }`));
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  [positions,read(part.attributes.NORMAL,Float32Array),read(part.attributes.COLOR_0,Float32Array)].forEach((arr,i)=>{
+  gl.uniform1i(gl.getUniformLocation(program,'copper'),eclipse?1:0);
+  const arrays=[positions,read(part.attributes.NORMAL,Float32Array)];
+  if(part.attributes.COLOR_0!==undefined) arrays.push(read(part.attributes.COLOR_0,Float32Array));
+  else gl.vertexAttrib3f(2,0,0,.77);
+  arrays.forEach((arr,i)=>{
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);
     gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0);
   });
@@ -186,7 +217,7 @@ function section(){
       rows[r].push(x[0]+(x[1]-x[0])*(r+.5-z[0])/(z[1]-z[0]));
     }
   }
-  c.fillStyle='#1d46d9';
+  c.fillStyle=eclipse?'#bc4b19':'#1d46d9';
   const columns=new Uint8Array(W);
   rows.forEach((values,r)=>{
     values.sort((a,b)=>a-b);
@@ -195,7 +226,7 @@ function section(){
       columns.fill(1,Math.round(values[j]),Math.round(values[j+1]));
     }
   });
-  c.fillStyle='#e95115';
+  c.fillStyle=eclipse?'#2049de':'#e95115';
   columns.forEach((a,i)=>{if(a)c.fillRect(i,W-10,1,8);if(rows[i].length)c.fillRect(2,i,8,1)});
 }
 function toggle(value){
@@ -221,7 +252,7 @@ async function init(){
     $('model').href=URL.createObjectURL(new Blob([buffer],{type:'model/gltf-binary'}));
     $('film').href='https://github.com/yhq777/proof-of-merge/blob/main/out/proof-of-merge.mp4';
   }else{
-    const res=await fetch('out/proof-of-merge.glb');
+    const res=await fetch($('model').href);
     if(!res.ok)throw Error('Model unavailable');
     buffer=await res.arrayBuffer();
   }
