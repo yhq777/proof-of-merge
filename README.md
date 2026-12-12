@@ -6,6 +6,12 @@ A Git branch when you look straight at it. A check mark when you walk around the
 
 [Watch the 8-second loop](out/proof-of-merge.mp4) · [Download the static GLB](out/proof-of-merge.glb) · [See measurements](out/measurements.json)
 
+## Rotate it and cut a slice
+
+The [WebGL viewer](index.html) draws the static GLB itself. Select **Branch** or **Check**, drag to rotate, then move the height slider. The orange band and the top view show where a horizontal plane intersects the triangles. At +0.78 you can see four separate pieces at the same height. The complete surface is connected below them.
+
+For offline viewing, run `python3 build_viewer.py` and open `out/proof-of-merge.html` in a browser with WebGL 2. The packer needs only Python's standard library. The interactive model runs locally. The film and source links lead to GitHub.
+
 ## A 3D puzzle you can solve one row at a time
 
 Take one horizontal slice through both drawings. If the branch covers horizontal positions **A** and the check covers positions **B**, put material at every pair in **A × B**. Repeat for each height. Seen straight on, the second coordinate disappears. From the left, the first one disappears.

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proof of Merge · An orthographic sculpture</title>
+<meta name="description" content="Rotate one static 3D mesh from a Git branch to a check mark and inspect a horizontal slice.">
+<meta property="og:image" content="https://raw.githubusercontent.com/yhq777/proof-of-merge/main/out/cover.jpg">
+<style>
+:root{--paper:#f8f6f0;--ink:#232426;--soft:#64635e;--line:#bbb8af;--orange:#e95115;--blue:#143cdc;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.45 'Helvetica Neue',Arial,sans-serif;margin:0}
+main{width:min(1170px,91%);margin:auto}
+a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+a:hover{color:var(--blue)}
+nav,.headline,footer,.row,.controls{display:flex;align-items:center;justify-content:space-between;gap:1em}
+nav,footer,.small,output{font:12px/1.5 var(--mono);letter-spacing:.055em;text-transform:uppercase}
+nav{padding:25px 0 14px;flex-wrap:wrap}
+nav span{margin-right:auto}nav span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--orange);margin-right:10px}
+h1 i{margin-right:.07em}
+h1{font:normal clamp(3.45rem,7.35vw,6.9rem)/1.1 Baskerville,'Times New Roman',serif;letter-spacing:-.052em;margin:0}
+.headline{padding:8px 0 29px;align-items:flex-end}.headline p{font-size:18px;margin:0 0 9px}
+.layout{display:grid;grid-template-columns:1fr 310px;border-block:1px solid var(--line);position:relative}
+.layout:before,.layout:after,.viewport:before,.viewport:after{position:absolute;content:'+';font:20px/1 var(--mono);z-index:1;pointer-events:none}
+.layout:before{left:-6px;top:-11px}.layout:after{right:-6px;top:-11px}
+.viewport:before{left:-6px;bottom:-10px}.viewport:after{right:-6px;bottom:-10px}
+.stage{display:flex;flex-direction:column;min-width:0}
+.viewport{position:relative;flex:1;min-height:clamp(345px,49vh,575px);background:radial-gradient(ellipse at center,#fffdf7 15%,transparent 75%)}
+#mesh{display:block;position:absolute;width:100%;height:100%;touch-action:none;cursor:grab;z-index:1}
+#mesh:active{cursor:grabbing}
+#shadow{position:absolute;bottom:3%;width:48%;height:7%;left:26%;background:radial-gradient(ellipse,rgba(35,30,20,.14),transparent 70%);filter:blur(5px)}
+#state,#degrees{position:absolute;top:17px;pointer-events:none;z-index:2}
+#state{left:0;color:var(--soft)}#degrees{right:22px;font-size:18px}
+.controls{padding:17px 22px 16px 0;border-top:1px solid var(--line);justify-content:flex-start;gap:11px}
+button,a{touch-action:manipulation}
+button{cursor:pointer;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:32px;background:none;color:inherit;padding:9px 17px;white-space:nowrap}
+button[aria-pressed=true]{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+button:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.controls small{margin-left:auto;color:var(--soft);font-size:13px}
+aside{padding:21px 0 20px 27px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+h2{font-size:23px;font-weight:500;letter-spacing:-.025em;margin:0}
+aside p{font-size:15px;color:var(--soft);margin:14px 0 19px}
+#slice{width:min(100%,235px);height:auto;align-self:center;display:block;margin:0 0 10px}
+input[type=range]{margin:10px 0 16px;width:100%;accent-color:var(--orange);cursor:pointer}
+#cut{align-self:flex-start}
+#cut[aria-pressed=true]{background:var(--orange);border-color:var(--orange);color:#17130d}
+#level{color:var(--soft)}
+footer{padding:17px 0 28px;flex-wrap:wrap;color:var(--soft);font-size:11px}
+footer a{color:var(--ink)}
+#loading{position:absolute;inset:46% 10% auto;text-align:center;z-index:3}
+#loading[hidden]{display:none}
+@media(min-width:901px) and (max-height:780px){nav{padding:15px 0 8px}.headline{padding:2px 0 17px}.headline h1{font-size:4.6rem}#slice{width:197px}aside p{margin:9px 0 10px}footer{padding:10px 0}}
+@media(max-width:900px){.headline p,.controls small{display:none}.viewport{min-height:370px}.layout{grid-template-columns:1fr 270px}.controls{gap:7px}button{padding:9px 12px}}
+@media(max-width:720px){.layout{display:block}.headline{padding:12px 0 19px}.viewport{height:93vw;min-height:320px;max-height:460px}.controls{padding-right:0;justify-content:space-between}.controls button{flex:1;font-size:13px}aside{border-left:0;border-top:1px solid var(--line);padding-left:0}.headline h1{font-size:clamp(2.6rem,11.2vw,5rem)}#degrees{right:0;font-size:15px}nav{font-size:10px;gap:12px;letter-spacing:.015em}footer{line-height:1.7}#slice{width:210px}#state{font-size:10px}}
+</style>
+<main>
+<nav><span>YHQ777 &nbsp; / &nbsp; Study 01</span><a id="film" href="out/proof-of-merge.mp4">8s loop ↗</a><a href="https://github.com/yhq777/proof-of-merge">Source ↗</a></nav>
+<header class="headline"><h1>Proof <i>of</i> Merge</h1><p>One mesh. Two silhouettes.</p></header>
+<section class="layout">
+<div class="stage">
+<div class="viewport">
+<div id="shadow"></div><canvas id="mesh" tabindex="0" role="img" aria-label="Rotate the blue sculpture by dragging or using arrow keys. The three buttons select exact views."></canvas>
+<span class="small" id="state">Drag to rotate</span><output id="degrees"></output>
+<div id="loading">Loading sculpture…</div>
+</div>
+<div class="controls" aria-label="Camera positions">
+<button data-angle="0">Branch 0°</button><button data-angle="45" aria-pressed="true">Turn 45°</button><button data-angle="90">Check 90°</button>
+<small>Drag or use arrow keys</small>
+</div>
+</div>
+<aside>
+<h2>Inside a slice</h2>
+<p>At each height, the branch sets the width and the check sets the depth. The orange marks show those spans. Move the cut to see where they overlap.</p>
+<canvas id="slice" width="560" height="560" aria-label="Top view of the horizontal cross section"></canvas>
+<div class="row"><label class="small" for="height">Cut height</label><output id="level" for="height"></output></div>
+<input type="range" min="-97" max="97" value="78" id="height">
+<button id="cut" aria-pressed="false">Show cut on model</button>
+</aside>
+</section>
+<footer><span>60,300 vertices &nbsp; / &nbsp; 120,608 triangles</span><span>Orthographic projection</span><a id="model" href="out/proof-of-merge.glb" download="proof-of-merge.glb">Download GLB ↓</a></footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const embedded = ''; // Optional model bytes in the downloadable edition.
+const mesh = $('mesh'), slice = $('slice'), height = $('height'), cut = $('cut');
+const camera = [...document.querySelectorAll('[data-angle]')];
+const gl = mesh.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+const rad = Math.PI/180;
+let yaw=45, pitch=15, plane=.78, visible=false, tick=0, start=null, program, positions, indices;
+function shader(type,code){
+  const s=gl.createShader(type);
+  gl.shaderSource(s,'#version 300 es\n'+code);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function setup(buffer){
+  const view = new DataView(buffer), n=view.getUint32(12,true);
+  const spec=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,n)));
+  const part=spec.meshes[0].primitives[0];
+  // The supplied GLB uses a single packed primitive and one buffer view per attribute.
+  function read(id,Type){
+    const field=spec.accessors[id], block=spec.bufferViews[field.bufferView];
+    return new Type(buffer,28+n+block.byteOffset,block.byteLength/Type.BYTES_PER_ELEMENT);
+  }
+  positions=read(part.attributes.POSITION,Float32Array);
+  indices=read(part.indices,Uint32Array);
+  program=gl.createProgram();
+  gl.attachShader(program,shader(gl.VERTEX_SHADER,`
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec3 normal;
+    layout(location=2) in vec3 color;
+    uniform vec2 angle, scale;
+    out vec3 norm; out float occlusion; out float level;
+    void main(){
+      float c=cos(angle.x), s=sin(angle.x), u=cos(angle.y), v=sin(angle.y);
+      mat3 R=mat3(c,s*v,-s*u,0.,u,v,s,-c*v,c*u);
+      vec3 p=R*position;
+      gl_Position=vec4(p.xy*scale, -p.z*.49,1.);
+      norm=R*normal; occlusion=color.b/.77; level=position.y;
+    }`));
+  gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    in vec3 norm; in float occlusion; in float level;
+    uniform float cutY; out vec4 outColor;
+    float lobe(vec3 n,vec3 v){return max(0.,dot(n,normalize(v)));}
+    void main(){
+      vec3 n=normalize(norm);
+      float key=.21+.7*lobe(n,vec3(-.57,.75,.73))+.16*lobe(n,vec3(.85,.35,.23))+.08*n.y;
+      float rim=pow(1.-clamp(n.z,0.,1.),3.)*(.38+.15*n.y);
+      float shine=.48*pow(lobe(n,vec3(-.35,.55,.92)),32.)+.25*pow(lobe(n,vec3(.78,.22,.53)),32.)+.5*pow(lobe(n,vec3(-.84,.5,.13)),16.);
+      vec3 rgb=vec3(.006,.043,1.13)*key+vec3(.91,.98,1.)*shine+vec3(.28,.68,1.)*rim+vec3(.008,.003,.005);
+      rgb*=.13+.87*occlusion;rgb.g+=.078*key*key*occlusion;
+      float line=1.-smoothstep(.009,.014+fwidth(level),abs(level-cutY));
+      outColor=vec4(mix(sqrt(max(rgb,vec3(0.))),vec3(1.,.34,.04),line),1.);
+    }`));
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  [positions,read(part.attributes.NORMAL,Float32Array),read(part.attributes.COLOR_0,Float32Array)].forEach((arr,i)=>{
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0);
+  });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+}
+function draw(){
+  if(!program)return;
+  const dpr=Math.min(window.devicePixelRatio,2);
+  const w=Math.round(mesh.clientWidth*dpr), h=Math.round(mesh.clientHeight*dpr);
+  if(mesh.width!==w||mesh.height!==h){mesh.width=w;mesh.height=h}
+  gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const size=Math.min(w,h)*.76/(1+.16*Math.abs(Math.sin(pitch*rad)));
+  gl.uniform2f(gl.getUniformLocation(program,'angle'),yaw*rad,pitch*rad);
+  gl.uniform2f(gl.getUniformLocation(program,'scale'),size/w,size/h);
+  gl.uniform1f(gl.getUniformLocation(program,'cutY'),visible?plane:3);
+  gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0);
+  $('degrees').textContent=Math.round((yaw%360+360)%360)%360+'°';
+  camera.forEach(b=>b.setAttribute('aria-pressed',String(yaw===+b.dataset.angle&&pitch===(yaw===45?15:0))));
+}
+// Intersect the actual triangles with y = plane, then fill closed regions by parity.
+function section(){
+  if(!indices)return;
+  $('level').textContent=(plane>0?'+':'')+plane.toFixed(2);
+  const c=slice.getContext('2d'), W=slice.width, rows=Array.from({length:W},()=>[]);
+  c.clearRect(0,0,W,W);
+  c.strokeStyle='#d6d3c9';c.lineWidth=1.5;
+  for(let i=0;i<=8;i++){
+    const p=16+i*66;c.beginPath();c.moveTo(p,16);c.lineTo(p,W-16);c.moveTo(16,p);c.lineTo(W-16,p);c.stroke();
+  }
+  const x=[0,0],z=[0,0];
+  for(let i=0;i<indices.length;i+=3){
+    let a=3*indices[i+2], count=0;
+    for(let j=0;j<3;j++){
+      const b=3*indices[i+j], ya=positions[a+1], yb=positions[b+1];
+      if((ya>plane)!==(yb>plane)){
+        const t=(plane-ya)/(yb-ya);
+        x[count]=W/2+252*(positions[a]*(1-t)+positions[b]*t);
+        z[count]=W/2+252*(positions[a+2]*(1-t)+positions[b+2]*t);
+        count++;
+      }
+      a=b;
+    }
+    if(count!==2)continue;
+    for(let r=Math.ceil(Math.min(...z)-.5); r+.5<Math.max(...z);r++){
+      rows[r].push(x[0]+(x[1]-x[0])*(r+.5-z[0])/(z[1]-z[0]));
+    }
+  }
+  c.fillStyle='#1d46d9';
+  const columns=new Uint8Array(W);
+  rows.forEach((values,r)=>{
+    values.sort((a,b)=>a-b);
+    for(let j=0;j+1<values.length;j+=2){
+      c.fillRect(values[j],r,values[j+1]-values[j],1);
+      columns.fill(1,Math.round(values[j]),Math.round(values[j+1]));
+    }
+  });
+  c.fillStyle='#e95115';
+  columns.forEach((a,i)=>{if(a)c.fillRect(i,W-10,1,8);if(rows[i].length)c.fillRect(2,i,8,1)});
+}
+function toggle(value){
+  visible=value;cut.setAttribute('aria-pressed',String(value));
+  cut.textContent=value?'Hide cut on model':'Show cut on model';draw();
+}
+function turn(target){
+  cancelAnimationFrame(tick);
+  const a=yaw, b=pitch, diff=((target-yaw)%360+540)%360-180, tilt=target===45?15:0, then=performance.now();
+  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:650;
+  function next(time){
+    const t=Math.min(1,Math.max(0,(time-then)/duration)), u=t*t*(3-2*t);
+    yaw=t===1?target:a+diff*u; pitch=t===1?tilt:b+(tilt-b)*u;
+    draw();if(t<1)tick=requestAnimationFrame(next);
+  }
+  tick=requestAnimationFrame(next);
+}
+async function init(){
+  if(!gl)throw Error('WebGL 2 unavailable');
+  let buffer;
+  if(embedded){
+    buffer=Uint8Array.from(atob(embedded),c=>c.charCodeAt(0)).buffer;
+    $('model').href=URL.createObjectURL(new Blob([buffer],{type:'model/gltf-binary'}));
+    $('film').href='https://github.com/yhq777/proof-of-merge/blob/main/out/proof-of-merge.mp4';
+  }else{
+    const res=await fetch('out/proof-of-merge.glb');
+    if(!res.ok)throw Error('Model unavailable');
+    buffer=await res.arrayBuffer();
+  }
+  setup(buffer);$('loading').hidden=true;
+  new ResizeObserver(draw).observe(mesh);draw();section();
+  camera.forEach(b=>b.onclick=()=>turn(+b.dataset.angle));
+  cut.onclick=()=>toggle(!visible);
+  height.oninput=()=>{plane=+height.value/100;toggle(true);section()};
+  mesh.onpointerdown=e=>{cancelAnimationFrame(tick);mesh.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY,yaw,pitch]};
+  mesh.onpointermove=e=>{
+    if(!start||!mesh.hasPointerCapture(e.pointerId))return;
+    yaw=start[2]+(e.clientX-start[0])*180/mesh.clientWidth;
+    pitch=Math.max(-85,Math.min(85,start[3]+(e.clientY-start[1])*.35));draw();
+  };
+  mesh.onlostpointercapture=()=>{start=null};
+  mesh.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+    e.preventDefault();cancelAnimationFrame(tick);
+    yaw+=e.key==='ArrowLeft'?-5:e.key==='ArrowRight'?5:0;
+    pitch=Math.max(-85,Math.min(85,pitch+(e.key==='ArrowUp'?5:e.key==='ArrowDown'?-5:0)));draw();
+  };
+}
+init().catch(()=>{
+  $('loading').innerHTML='Open the <a href="https://github.com/yhq777/proof-of-merge/blob/main/out/proof-of-merge.mp4">8-second film</a> or try a WebGL 2 browser.';
+  document.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+});
+</script>
+</html>
