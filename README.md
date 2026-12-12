@@ -1,0 +1,35 @@
+# Proof of Merge
+
+A Git branch when you look straight at it. A check mark when you walk around the corner.
+
+[![The same blue sculpture at 0, 45 and 90 degrees](out/cover.jpg)](out/proof-of-merge.mp4)
+
+[Watch the 8-second loop](out/proof-of-merge.mp4) · [Download the static GLB](out/proof-of-merge.glb) · [See measurements](out/measurements.json)
+
+## A 3D puzzle you can solve one row at a time
+
+Take one horizontal slice through both drawings. If the branch covers horizontal positions **A** and the check covers positions **B**, put material at every pair in **A × B**. Repeat for each height. Seen straight on, the second coordinate disappears. From the left, the first one disappears.
+
+There is a catch. If either set is empty, their product is empty. A row occupied in just one drawing can never survive both views. Matching the **occupied heights** is enough for the two ideal projections, but it says nothing about whether the sculpture will hold together. Here the rounded diagonal and the trunk meet low enough for their offshoots to form one connected mesh.
+
+The code intersects two extruded fields on a 165³ grid, rounds the seams, and narrows the bevel near the tips to preserve the silhouettes. A 128-direction ambient-occlusion pass puts soft shadows inside the rings. The same static triangles appear in every frame. The camera turns, tilts and reframes the object. The ground shadow is an illustrative ellipse.
+
+## Verify it
+
+Use an orthographic camera with Y up. Look along −Z for the branch and +X for the check. Perspective views introduce parallax, especially in the openings.
+
+The renderer compares the actual mesh masks against both target drawings at 1100 × 1100 pixels. The overlap score is the number of pixels in both masks divided by the number in either. The supplied model scores **99.70%** for the branch and **99.96%** for the check. It has 60,300 vertices, 120,608 triangles, one connected component and three handles. Each edge belongs to two oppositely wound faces. Physical printability has not been tested.
+
+## Make your own
+
+The reference build uses Python 3.12 on macOS, a C++17 compiler, and OpenCV with H.264 encoding and FFmpeg decoding. No Blender, GPU renderer or remote inference is required. The print uses the system fonts Baskerville, Helvetica Neue and Menlo, with DejaVu fallbacks.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python make.py
+```
+
+Replace `fork` and `check` in [geometry.py](geometry.py) with two signed fields, negative inside the shapes. Keep both designs within the square from −1 to +1 on each axis. The program checks occupied heights, connectivity, winding and both projections before rendering. Look in `out/` for the model, cover, measurements and 192-frame silent film.
+
+The included code and artwork were made with Codex. This is an independent procedural art experiment.

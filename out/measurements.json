@@ -1,0 +1,11 @@
+{
+  "vertices": 60300,
+  "triangles": 120608,
+  "components": 1,
+  "edges": 180912,
+  "genus": 3,
+  "projection_iou": {
+    "fork": 0.9970337221045128,
+    "check": 0.9996459660960473
+  }
+}
