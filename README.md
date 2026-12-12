@@ -6,6 +6,12 @@ A Git branch when you look straight at it. A check mark when you walk around the
 
 [Rotate it in your browser](https://yhq777.github.io/proof-of-merge/) · [Watch the 8-second loop](https://yhq777.github.io/proof-of-merge/out/proof-of-merge.mp4) · [Download the static GLB](out/proof-of-merge.glb) · [See measurements](out/measurements.json)
 
+## Can one pixel reconnect the moon?
+
+[Open the broken sculpture](https://yhq777.github.io/proof-of-merge/lab/?puzzle=1). One missing row in the sun erased seven pixels of the moon. Put one pixel back in the right grid so that both shadows match and the sculpture holds together.
+
+The [browser editor](https://yhq777.github.io/proof-of-merge/lab/) lets you draw both views, rotate the result, copy a link to your drawings and export a block model as a GLB. It runs locally with no install. [How it works](lab/)
+
 ## Rotate it and cut a slice
 
 The [WebGL viewer](index.html) draws the static GLB itself. Select **Branch** or **Check**, drag to rotate, then move the height slider. The orange band and the top view show where a horizontal plane intersects the triangles. At +0.78 you can see four separate pieces at the same height. The complete surface is connected below them.

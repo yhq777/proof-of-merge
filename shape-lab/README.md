@@ -8,6 +8,8 @@ The **Eclipse** example looks like a crescent moon from the front and a ringed s
 
 [Rotate Eclipse](https://yhq777.github.io/proof-of-merge/?model=eclipse) · [Download the GLB](examples/eclipse/shape.glb) · [Inspect the measurements](examples/eclipse/report.json) · [See a failed design](examples/broken/proof.png)
 
+[Try the 24 × 24 browser editor](https://yhq777.github.io/proof-of-merge/lab/) for a quick block model, or keep reading for smoother meshes from PNGs.
+
 ## Try the CLI
 
 Run these commands inside this directory. Tested with Python 3.12 on macOS. Once the four dependencies are installed, rendering runs locally on the CPU.
