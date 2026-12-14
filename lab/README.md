@@ -10,7 +10,7 @@ These loops came straight from the editor. Select a GIF above to remix its drawi
 
 ## Make something
 
-- Choose Eclipse, Archway, Y / H or Blank. Start a stroke on white to draw, blue to erase. Focus a grid to use arrow keys and space. Undo restores a whole stroke.
+- Choose Eclipse, Archway, Y / H or Blank. Start a stroke on white to draw, blue to erase. Focus a grid to use arrow keys and space. A horizontal guide connects the same row on both drawings. Undo restores a whole stroke. Use ⌘/Ctrl + Z to undo or ⌘/Ctrl + Shift + Z to redo.
 - Drag the sculpture or use the camera buttons. **Make GIF** renders a 480 × 600 turntable on demand. Preview all 48 frames, then save it. Editing the drawing discards the preview.
 - Download a GLB when both views are complete and the blocks form one face-connected piece. The file includes flat normals and an ochre material. Contact shading is preview-only. For rounded contours and higher resolution see the [PNG tool](../shape-lab/).
 - **Copy link** shares the current drawing. **Copy puzzle** shares the original question, even after you solve it. Each link contains two bitmaps encoded in its 192-character fragment. Anyone with the link can reconstruct the drawings.

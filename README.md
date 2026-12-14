@@ -18,7 +18,7 @@ Draw a pair of shadows in [Shape Lab](https://yhq777.github.io/proof-of-merge/la
 
 ## Rotate it and cut a slice
 
-The [WebGL viewer](index.html) draws the static GLB itself. Select **Branch** or **Check**, drag to rotate, then move the height slider. The orange band and the top view show where a horizontal plane intersects the triangles. At +0.78 you can see four separate pieces at the same height. The complete surface is connected below them.
+The [WebGL viewer](index.html) draws the static GLB itself. The compass follows your viewing angle. The gallery and editor keep your [language selection](https://yhq777.github.io/proof-of-merge/?lang=zh) when you switch between them. Select **Branch** or **Check**, drag to rotate, then move the height slider. The orange band and the top view show where a horizontal plane intersects the triangles. At +0.78 you can see four separate pieces at the same height. The complete surface is connected below them.
 
 For offline viewing, run `python3 build_viewer.py` and open `out/proof-of-merge.html` in a browser with WebGL 2. The packer needs only Python's standard library. The interactive model runs locally. The film and source links lead to GitHub.
 

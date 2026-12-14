@@ -12,7 +12,7 @@ const labels = [...document.querySelectorAll('[data-zh]')].map(el => [el,el.text
 const language = new URLSearchParams(location.search).get('lang');
 let chinese = language ? language === 'zh' : navigator.language.startsWith('zh');
 const text = (en,zh) => chinese ? zh : en;
-const historyStack = [];
+const historyStack = [], redoStack = [];
 let shared = decode(location.hash.slice(1));
 const params = new URLSearchParams(location.search);
 const design = ['gate','monogram'].includes(params.get('design')) ? params.get('design') : 'eclipse';
@@ -55,6 +55,7 @@ function report() {
     $('hintButton').setAttribute('aria-pressed',String(hints));
   }
   $('undo').disabled = !historyStack.length;
+  $('redo').disabled = !redoStack.length;
   $('metric').textContent = text(voxels+' blocks · '+components+(components===1?' piece':' pieces'),
     voxels+' 个方块 · '+components+' 个连通部分');
   document.body.toggleAttribute('data-invalid',!valid && !!(voxels||lost));
@@ -91,6 +92,12 @@ function translate() {
   for (const [label,en] of labels) label.textContent = text(en,label.dataset.zh);
   $('lang').hidden=false;
   $('lang').textContent=text('中文','EN');
+  $('lang').setAttribute('aria-label',text('Switch to Chinese','切换英文'));
+  const suffix='?lang='+text('en','zh');
+  $('gallery').href=(offline?'https://yhq777.github.io/proof-of-merge/':'../')+suffix;
+  document.querySelector('.home').href='https://yhq777.github.io/'+suffix;
+  $('undo').title=text('Undo stroke','撤销一笔')+' (⌘ / Ctrl + Z)';
+  $('redo').title=text('Redo stroke','重做一笔')+' (⌘ / Ctrl + Shift + Z)';
   $('preset').setAttribute('aria-label',text('Starting drawings','选择示例'));
   $('link').setAttribute('aria-label',text('Link to this drawing','作品链接'));
   mesh.setAttribute('aria-label',text('Rotate with a drag or arrow keys','拖动或用方向键旋转'));
@@ -99,29 +106,56 @@ function translate() {
 }
 
 const cursors = [[11,11],[11,11]];
+let hover=null;
+function point(k,x,y) {
+  if (hover && hover.k===k && hover.x===x && hover.y===y) return;
+  hover={k,x,y}; paint();
+}
 function paint() {
   const lost = new Set(model.missingRows);
+  const focus = grids.findIndex(el=>el.matches(':focus-visible'));
+  const aim = hover ?? (focus<0?null:{k:focus,x:cursors[focus][0],y:cursors[focus][1]});
   grids.forEach((el,k) => {
     const ctx = el.getContext('2d');
+    // Round cell boundaries in device pixels so thin lines stay visible on
+    // small phones, even where the drawing width is not divisible by 24.
+    const ratio=Math.min(3,devicePixelRatio||1);
+    const size=Math.max(N*4,Math.round(el.getBoundingClientRect().width*ratio));
+    if(el.width!==size) {el.width=el.height=size}
     const cell = el.width/N;
-    ctx.fillStyle = '#dddeda';
+    const grid=Math.max(1,Math.round(ratio*.75));
+    const edge=n=>Math.round(n*cell);
+    ctx.fillStyle = '#d9dce7';
     ctx.fillRect(0,0,el.width,el.height);
     pair[k].forEach((value,i) => {
       const row = Math.floor(i/N), x = i%N;
       ctx.fillStyle = lost.has(row+1) ? (value ? '#d63623' : '#ffd9d1') :
-        (value ? '#2147d3' : '#fffefa');
-      ctx.fillRect(x*cell+1,row*cell+1,cell-2,cell-2);
+        (value ? '#244cde' : '#ffffff');
+      const left=edge(x), top=edge(row);
+      const width=edge(x+1)-left-grid, height=edge(row+1)-top-grid;
+      ctx.fillRect(left,top,width,height);
       if (hints && k===1 && row===challenge?.row && challenge.columns.includes(x)) {
         ctx.fillStyle='#047364';
-        ctx.fillRect(x*cell+6,row*cell+6,cell-12,cell-12);
+        ctx.fillRect(left+width*.18,top+height*.18,width*.64,height*.64);
       }
     });
     const [x,y]=cursors[k];
-    if (el.matches(':focus-visible')) {
-      ctx.strokeStyle='#171924';
-      ctx.lineWidth=5;
-      ctx.strokeRect(x*cell,y*cell,cell,cell);
+    // A horizontal guide connects corresponding layers on both drawings.
+    if (aim) {
+      ctx.fillStyle='rgba(55,94,217,.095)';
+      ctx.fillRect(0,aim.y*cell,el.width,cell);
+      if (aim.k===k) {
+        ctx.strokeStyle='#102465';
+        ctx.lineWidth=cell*.26;
+        ctx.strokeRect((aim.x+.1)*cell,(aim.y+.1)*cell,cell*.8,cell*.8);
+        ctx.strokeStyle='#ffffff';
+        ctx.lineWidth=cell*.1;
+        ctx.strokeRect((aim.x+.21)*cell,(aim.y+.21)*cell,cell*.58,cell*.58);
+      }
     }
+    $(el.id+'Point').textContent=aim?.k===k
+      ? text('Row '+(aim.y+1)+' · Col '+(aim.x+1), '行 '+(aim.y+1)+' · 列 '+(aim.x+1))
+      : (k?'90°':'0°');
     const ink=pair[k][y*N+x];
     el.setAttribute('aria-label',text((k?'Side':'Front')+', row '+(y+1)+', column '+(x+1)+(ink?', filled':', empty'),
       (k?'侧面':'正面')+'，第 '+(y+1)+' 行，第 '+(x+1)+' 列，'+(ink?'已填色':'空白')));
@@ -143,13 +177,18 @@ function rebuild() {
   report(); paint(); view();
 }
 
-function save() {
-  if (historyStack.length===40) historyStack.shift();
-  historyStack.push({pair:pair.map(mask=>mask.slice()),base,challenge,selected:$('preset').value});
+function snapshot() {
+  return {pair:clonePair(pair),base,challenge,selected:$('preset').value};
 }
-function undo() {
-  const last = historyStack.pop();
+function save() {
+  redoStack.length=0;
+  if (historyStack.length===40) historyStack.shift();
+  historyStack.push(snapshot());
+}
+function restore(source,destination) {
+  const last=source.pop();
   if (!last) return;
+  destination.push(snapshot());
   pair = last.pair;
   base = last.base;
   challenge=last.challenge; hints=false;
@@ -174,14 +213,19 @@ function drawGrid(el,k) {
     el.setPointerCapture(e.pointerId);
     save();
     const [x,y]=cursors[k]=cell(e);
+    hover={k,x,y};
     const value = 1-pair[k][y*N+x];
     stroke = {x,y,value};
     pair[k][y*N+x]=value;
     change();
   };
   el.onpointermove = e => {
-    if (!stroke || !el.hasPointerCapture(e.pointerId)) return;
+    if (!stroke || !el.hasPointerCapture(e.pointerId)) {
+      if (e.pointerType==='mouse') point(k,...cell(e));
+      return;
+    }
     const [x,y]=cursors[k]=cell(e);
+    hover={k,x,y};
     const dx=x-stroke.x, dy=y-stroke.y;
     const steps=Math.max(Math.abs(dx),Math.abs(dy));
     if (!steps) return;
@@ -192,9 +236,14 @@ function drawGrid(el,k) {
     stroke.x=x; stroke.y=y;
     change();
   };
-  el.onlostpointercapture = () => {stroke=null};
-  el.onfocus=el.onblur=paint;
+  el.onlostpointercapture = (event) => {
+    stroke=null;
+    if (event.pointerType!=='mouse') {hover=null;paint()}
+  };
+  el.onpointerleave = () => {hover=null;paint()};
+  el.onfocus=el.onblur=()=>{hover=null;paint()};
   el.onkeydown = e => {
+    hover=null;
     const [x,y]=cursors[k];
     const moves={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
     if (Object.hasOwn(moves,e.key)) {
@@ -260,7 +309,7 @@ window.addEventListener('hashchange', () => {
   pair=clonePair(shared);
   challenge=new URLSearchParams(location.search).get('puzzle')==='1'?solve(pair):null;
   hints=false;
-  historyStack.length=0;
+  historyStack.length=redoStack.length=0;
   $('preset').value=base;
   rebuild();
 });
@@ -288,7 +337,14 @@ $('again').onclick = () => {
   $('preset').value=base;
   rebuild();
 };
-$('undo').onclick=undo;
+$('undo').onclick=()=>restore(historyStack,redoStack);
+$('redo').onclick=()=>restore(redoStack,historyStack);
+document.addEventListener('keydown',event=>{
+  if (!(event.ctrlKey||event.metaKey) || event.altKey || event.key.toLowerCase()!=='z') return;
+  if (event.target.matches('input,select,textarea,[contenteditable]')) return;
+  event.preventDefault();
+  $(event.shiftKey?'redo':'undo').click();
+});
 $('retry').onclick=resetPuzzle;
 $('hintButton').onclick=()=>{hints=!hints; report(); paint()};
 $('cut').onclick=() => {
@@ -386,3 +442,5 @@ translate();
 grids.forEach(drawGrid);
 rebuild();
 new ResizeObserver(view).observe(mesh);
+const gridObserver=new ResizeObserver(paint);
+for(const grid of grids) gridObserver.observe(grid);

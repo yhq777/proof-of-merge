@@ -12,8 +12,10 @@
 <body>
 <main>
   <nav>
-    <a class="home" href="https://yhq777.github.io/">yhq777</a>
-    <a href="../" data-zh="雕塑展厅 ↗">Gallery ↗</a>
+    <a class="home" href="https://yhq777.github.io/">
+      <svg viewBox="0 0 32 34" aria-hidden="true"><path d="M16 0 31 8 16 16 1 8Zm-15 11 13 7v15L1 26zm30 0v15l-13 7V18z"/></svg>Huaiqian Ye
+    </a>
+    <a id="gallery" href="../" data-zh="雕塑展厅 ↗">Gallery ↗</a>
     <a href="https://github.com/yhq777/proof-of-merge/tree/main/lab" data-zh="源码 ↗">Source ↗</a>
     <button id="lang" hidden>中文</button>
   </nav>
@@ -22,7 +24,7 @@
     <p data-zh="画出正面和侧面的影子，拼出一件雕塑。">Draw two shadows. Build one sculpture.</p>
   </header>
   <div class="workbench">
-    <section>
+    <section class="paper">
       <div class="toolbar">
         <select id="preset" aria-label="Starting drawings">
           <option value="eclipse" data-zh="日月">Eclipse</option>
@@ -32,24 +34,26 @@
           <option value="custom" data-zh="自定义" disabled>Custom</option>
         </select>
         <button id="undo" disabled data-zh="撤销">Undo</button>
+        <button id="redo" disabled data-zh="重做">Redo</button>
         <button id="again" data-zh="重置">Reset</button>
       </div>
       <div class="pair">
         <figure>
           <canvas id="front" width="720" height="720" tabindex="0" aria-label="Front drawing" aria-describedby="hint"></canvas>
-          <figcaption><b data-zh="正面">Front</b> <span>0°</span></figcaption>
+          <figcaption><b data-zh="正面">Front</b> <span id="frontPoint">0°</span></figcaption>
         </figure>
         <figure>
           <canvas id="side" width="720" height="720" tabindex="0" aria-label="Side drawing" aria-describedby="hint"></canvas>
-          <figcaption><b data-zh="侧面">Side</b> <span>90°</span></figcaption>
+          <figcaption><b data-zh="侧面">Side</b> <span id="sidePoint">90°</span></figcaption>
         </figure>
       </div>
-      <p id="hint" data-zh="从白格画，蓝格擦。也可用方向键和空格。">Drag from white to draw, blue to erase. Or use arrow keys and space.</p>
+      <p id="hint" data-zh="白格起笔，蓝格擦除。用方向键定位，空格落笔。">Drag from white to draw, blue to erase. Or use arrow keys and space.</p>
       <div class="message" role="status"><i></i><span id="result"></span></div>
     </section>
     <section class="stage">
       <div class="readout"><span id="metric"></span><output id="angle">42°</output></div>
       <div class="box">
+        <div class="shadow" aria-hidden="true"></div>
         <canvas id="mesh" tabindex="0" aria-label="Rotate the sculpture with a drag or arrow keys"></canvas>
         <p id="placeholder">Loading…</p>
       </div>
@@ -86,7 +90,7 @@
     <button id="closeMovie" data-zh="关闭">Close</button>
   </section>
   <input id="link" aria-label="Link to this drawing" readonly hidden>
-  <div class="note">
+  <section class="note">
     <h2 data-zh="明明只改了侧面，正面怎么也断了？">Why does cutting one shadow break the other?</h2>
     <div>
       <p data-zh="想象把雕塑水平切成一层层薄片。正面决定每层的宽度，侧面决定深度。如果一个方向上这行全空，这层就没有材料，另一个方向上的笔画也投不出来。">Imagine slicing the sculpture horizontally. The front view sets each slice’s width and the side sets its depth. An empty row in either view leaves no material at that height. The other shadow loses that row too.</p>
@@ -94,7 +98,7 @@
       <p data-zh="选「用这幅画出题」，程序会找出能用一格补好的缺口。复制题目链接就能请朋友来试。模型和 GIF 都在浏览器生成，作品链接包含两张图。未验证模型能否打印。">Choose Make a puzzle to find a row that can be repaired with one pixel. Send the puzzle link to a friend. GIFs and models are built locally. Shared links contain both drawings. Printability is untested.</p>
       <a href="https://github.com/yhq777/proof-of-merge/tree/main/shape-lab" data-zh="用自己的 PNG 生成圆角模型 ↗">Make a rounded mesh from your own PNGs ↗</a>
     </div>
-  </div>
+  </section>
   <noscript>Enable JavaScript to draw the two silhouettes.</noscript>
 </main>
 </body>
